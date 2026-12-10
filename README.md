@@ -2,15 +2,19 @@
 
 An interactive web piece for **CMAC 240S, The Internet of Care**, by **Hannah Shin**.
 
-**Live:** _add the Vercel URL here after deploying_
+**Live:** https://trainofthought.hannahshin.space/
 
 ## Artist statement
+>
+We live in a fast-paced world: with agentic AI, human productivity has increased exponentially. Almost everything in our lives can be optimized for efficiency.
 
-> _Draft from the project brief. Rewrite in your own voice before submitting._
+But what truly belongs to us? Is the purpose of life to always optimize? And most importantly, why do we still always feel like we are running out of time?
+
+Train of Thought is a platform that explores the tradeoff between personal memories, human efficiency, and ownership. Ride the **local** and you write every memory yourself, with no clock. Ride the **express** and you get thirty seconds and a button that will write it for you. On the local train, you can spend as much time as you want reflecting on your memories, but you may lose time. On the express train, you can easily have the AI-generated summary written for you to maximize your efficiency if you're running low on time, but you may lose ownership of your own memory.
+
+It’s up to you to decide what’s most important to you. Follow your train of thought to decide.
 >
-> Upload every photo from the last 30 days and the month becomes a subway map, one station per day. The train stops at five of them. At each stop you're asked a question about the photo, and an AI is asked the very same question, about the very same photos. Then you choose which version to keep, and the one you keep becomes that station's caption.
->
-> Ride the **local** and you write every memory yourself, with no clock. Ride the **express** and you get thirty seconds and a button that will write it for you. The question underneath both: what's left over after something is summarized, and is that leftover part the point?
+> 
 
 ## What is sent to the AI
 
@@ -18,37 +22,6 @@ An interactive web piece for **CMAC 240S, The Internet of Care**, by **Hannah Sh
 - Nothing else leaves your device. Photos are never stored, on the server or in your browser.
 - The AI gets the same task and the same photos you do. Its prompt is shown in full behind **See the prompt**, and its first answer is shown unedited.
 - Model: `claude-haiku-5-5` (Anthropic), set in `shared/prompt.js`.
-
-## Run locally
-
-```bash
-npm install
-cp .env.example .env.local   # then put your Anthropic key in AI_API_KEY
-npm run dev                  # http://localhost:5173, /api/describe included
-```
-
-**Ride with sample photos** works with no key and no network.
-
-## Deploy (Vercel)
-
-1. Import the GitHub repo in Vercel (framework: Vite, detected automatically).
-2. In Settings → Environment Variables, set `AI_API_KEY` (plus `SESSION_SECRET` and `DAILY_CALL_LIMIT` if you like). Optional: `AI_MODEL=claude-sonnet-5-5` for the critique.
-3. Recommended for the public link: add **Upstash Redis** from the Vercel Marketplace so the rate limits are shared across instances. Without it, the limits are per instance (best effort).
-4. **Set a monthly spend limit in the Anthropic console.** That is the hard cap.
-
-Cost guards in `api/_lib/limits.js`: 5 AI calls per ride (signed ticket), about 30 requests per minute per IP (a class on one Wi-Fi shares an IP), and a daily cap (`DAILY_CALL_LIMIT`). When the daily cap is reached, the site offers the sample ride instead.
-
-## Sample photos (demo mode)
-
-`public/demo/` holds the sample ride: 17 photos from the Figma upload frames with all metadata stripped, `manifest.json`, and `captions.json` (pre-generated AI captions). **The sample dates are made up** so the photos fit one month (Nov 9 – Dec 8, 2026, with its own fixed "today"). The map, the ride and the prompt sent to the AI all use those same made-up dates. The opener's photos are in `public/media/cover/` (from the "random photo chooser" frame).
-
-To make the captions, run once with your key in `.env.local`:
-
-```bash
-npm run demo-captions
-```
-
-This uses the same prompt, model and pipeline as the live site, one call per photo per question, first answer kept. Until it's run, the sample ride says "The AI couldn't describe this one." To use your own photos, strip their metadata (location!), drop them in `public/demo/`, list them in `manifest.json`, and re-run the script.
 
 ## Structure
 
