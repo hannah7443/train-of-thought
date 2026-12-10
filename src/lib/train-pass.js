@@ -51,6 +51,13 @@ export function standingTrain(view, src) {
 
 let filterId = 0;
 
+// Phones and tablets: the SVG motion blur repaints the whole train on the CPU
+// every frame (the main cause of lag there), so they go without it, and the
+// footage changes speed in coarser steps (each change can stall iOS video).
+const LITE =
+  typeof matchMedia !== 'undefined' &&
+  (matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4);
+
 /**
  * Pairs `from`..`to` (inclusive). `srcFor(pairIndex, isMirror)` can swap a car image.
  * Place `el` with transform-origin 0 0.
@@ -69,7 +76,7 @@ export function trainStrip({ from = -3, to = 0, srcFor = () => CAR_SRC } = {}) {
       h('img.car-piece', { src: srcFor(p, true), alt: '', draggable: 'false', style: { ...box(x + MIRROR_AT, 0, CAR.w, CAR.h), transform: 'scaleX(-1)' } })
     );
   }
-  const bob = h('div', { style: { position: 'absolute', left: 0, top: 0 } }, photos, cars);
+  const bob = h('div', { style: { position: 'absolute', left: 0, top: 0, willChange: 'transform' } }, photos, cars);
   const el = h('div.train-strip', { style: { position: 'absolute', left: 0, top: 0, transformOrigin: '0 0', willChange: 'transform' } }, svg, bob);
 
   const windowRect = (pair, name) => {
@@ -95,6 +102,7 @@ export function trainStrip({ from = -3, to = 0, srcFor = () => CAR_SRC } = {}) {
 
   let blurOn = false;
   const setBlur = (px) => {
+    if (LITE) return;
     const on = px > 0.4;
     if (on !== blurOn) {
       bob.style.filter = on ? `url(#${fid})` : '';
@@ -137,8 +145,9 @@ export function trainDriver({ strip, anchor = 0, footage, maxRate = 4 }) {
     phase += 0.9;
     gsap.set(strip.bob, { y: speed > 20 ? Math.sin(phase) * Math.min(1.5, speed / 400) : 0 });
     if (footage && api.footageLinked) {
-      const rate = 1 + Math.min(maxRate - 1, speed / 900);
-      if (Math.abs(footage.playbackRate - rate) > 0.05) footage.playbackRate = rate;
+      let rate = 1 + Math.min(maxRate - 1, speed / 900);
+      if (LITE) rate = Math.round(rate * 2) / 2;
+      if (Math.abs(footage.playbackRate - rate) > (LITE ? 0.25 : 0.05)) footage.playbackRate = rate;
     }
   };
   const api = {
