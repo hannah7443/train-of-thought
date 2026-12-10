@@ -155,3 +155,10 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# local env / secrets
+!.env.example
+.vercel
+
+# original footage (compressed copies live in public/media)
+media-src/
