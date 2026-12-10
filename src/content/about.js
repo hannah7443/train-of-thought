@@ -11,7 +11,7 @@ export const ABOUT_PROJECT = {
     ['We live in a fast-paced world: with agentic AI, human productivity has increased exponentially. Almost everything in our lives can be optimized for efficiency.'],
     ['But what truly belongs to us? Is the purpose of life to always optimize? And most importantly, why do we ', { i: 'still' }, ' always feel like we are running out of time?'],
     [
-      'Train of Thought is a platform that explores the tradeoff between personal memories, human efficiency, and ownership. Board the local train and spend as much time as you want reflecting on your memories, but you may lose time. Or, use the express AI-generated solution to maximize your efficiency, but you may lose ownership of your own memory.',
+      "Train of Thought is a platform that explores the tradeoff between personal memories, human efficiency, and ownership. Ride the local and you write every memory yourself, with no clock. Ride the express and you get thirty seconds and a button that will write it for you. On the local train, you can spend as much time as you want reflecting on your memories, but you may lose time. On the express train, you can easily have the AI-generated summary written for you to maximize your efficiency if you're running low on time, but you may lose ownership of your own memory.",
     ],
     ['It’s up to you to decide what’s most important to you. Follow your train of thought to decide.'],
   ],

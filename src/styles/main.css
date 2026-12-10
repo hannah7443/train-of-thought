@@ -457,7 +457,9 @@ textarea.write::placeholder { color: rgba(255, 255, 255, 0.7); }
   font-family: var(--geist); font-size: 21.089px; line-height: 17.308px; letter-spacing: -0.8435px;
   text-shadow: 0 4px 4px rgba(0, 0, 0, 0.25), 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 10px rgba(0, 0, 0, 0.35);
 }
-.info-body.project { top: 114px; }
+.info-body.project { top: 100px; } /* room for the longer third paragraph */
+.info-body.project p { margin-bottom: 12px; }
+.info-body.project p:last-child { margin-bottom: 0; }
 .info-body.artist { top: 232px; }
 .info-body p { margin: 0 0 17.308px; }
 .info-body p:last-child { margin-bottom: 0; }
@@ -469,7 +471,9 @@ textarea.write::placeholder { color: rgba(255, 255, 255, 0.7); }
   left: 35px; top: 405px; margin: 0; width: 700px; color: #fff; font-weight: 400;
   font-family: var(--mono); font-size: 32px; line-height: 17.308px; letter-spacing: -1.28px;
 }
-.info-flip { left: auto; right: 40px; top: 386px; }
+.info-flip { left: auto; right: 40px; top: 398px; }
+/* about cards (and the leave / data cards): a thinner band, same bottom edge, more room for text */
+.info-card .mc-band.wide { top: 375px; height: 78px; }
 .info-close {
   position: absolute; z-index: 30; width: 38px; height: 38px; padding: 0;
   border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff; cursor: pointer;
@@ -554,7 +558,7 @@ textarea.write::placeholder { color: rgba(255, 255, 255, 0.7); }
 /* leaving a ride: the warning, on the about card's card */
 .leave-overlay { z-index: 70; }
 .leave-body { top: 150px; }
-.leave-btns { right: 40px; top: 386px; display: flex; gap: 30px; }
+.leave-btns { right: 40px; top: 398px; display: flex; gap: 30px; }
 .leave-btn {
   padding: 4px 0; border: 0; background: none; color: #fff; cursor: pointer;
   font-family: var(--mono); font-size: 24px; line-height: 23.373px; letter-spacing: -0.96px;

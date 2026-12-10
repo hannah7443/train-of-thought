@@ -99,7 +99,7 @@ export function showEnding(root, snap, { onClose } = {}) {
     h('img.end-car.b', { src: `${F}/end-car-b.webp`, alt: '' }),
     h('h2.end-title', { text: 'END OF THE LINE' }),
     h('p.end-time', { text: timeLine(ride) }),
-    h('p.end-words', {}, `Your words saved: ${keptMine}`, h('br'), `AI words saved: ${keptAI}`),
+    h('p.end-words', {}, `Your memories saved: ${keptMine}`, h('br'), `AI memories saved: ${keptAI}`),
     h('div.end-btns', {}, newTrain, otherBtn, saveBtn)
   );
   const endCard = h('div.end-card', {}, endFace);
