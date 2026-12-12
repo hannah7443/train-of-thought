@@ -88,9 +88,17 @@ button { font: inherit; color: inherit; }
 .upload-dot:hover { transform: scale(1.08); }
 .upload-dot:focus-visible { outline: 3px solid var(--cream); outline-offset: 6px; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55); } 100% { box-shadow: 0 0 0 26px rgba(255, 255, 255, 0); } }
+.drop-zone {
+  border: 2px dashed rgba(255, 243, 214, 0.45); border-radius: 28px; cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+.drop-zone:hover { border-color: rgba(255, 243, 214, 0.75); }
+.drop-zone.over { border-color: var(--cream); border-style: solid; background: rgba(255, 243, 214, 0.12); transform: scale(1.03); }
+.drop-hint { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; text-align: center; color: rgba(255, 255, 255, 0.85); pointer-events: none; }
+.drop-zone.over .drop-hint { color: var(--cream); }
 .upload-notes { text-align: center; color: rgba(255, 255, 255, 0.88); }
 .upload-notes p + p { margin-top: 6px; }
-.upload-status { text-align: center; font-size: 22px; letter-spacing: -0.8px; }
+.upload-status { margin: 0; text-align: center; font-size: 22px; line-height: 22px; letter-spacing: -0.8px; }
 
 /* lens bloom stream (SPEC-lens-bloom.md) */
 .bloom-scrim { inset: 0; background: rgba(3, 7, 8, 0.5); pointer-events: none; }
@@ -103,6 +111,9 @@ button { font: inherit; color: inherit; }
 .bloom-count { left: 40px; top: 32px; margin: 0; font-family: var(--geist); font-size: 17px; letter-spacing: var(--small-ls); }
 .bloom-left { left: 40px; top: 56px; width: 520px; color: rgba(255, 255, 255, 0.8); font-family: var(--geist); font-size: 15px; letter-spacing: var(--small-ls); }
 .bloom-continue { right: 40px; bottom: 34px; font-size: 22px; z-index: 2; }
+.bloom-continue:disabled { opacity: 0.45 !important; cursor: default; }
+/* upload headings: IBM Plex Mono, all caps (sized so the longer line still fits) */
+.upload-head { font-family: var(--mono); text-transform: uppercase; font-size: 36px; line-height: 34px; letter-spacing: -1.8px; }
 
 /* ---------- map ---------- */
 .map-lines { left: 0; top: 0; width: 1280px; height: 832px; overflow: visible; pointer-events: none; }
@@ -258,7 +269,17 @@ button { font: inherit; color: inherit; }
   font-family: var(--geist); font-size: 21.089px; line-height: 1.12; letter-spacing: var(--small-ls); white-space: pre-wrap;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
 }
-.mc-desc.ai { color: #e4dfd2; }
+.mc-desc.ai { color: #fff; } /* Figma 81:8: white on the AI card too; the card itself is tinted */
+/* the two piles at the end of a ride */
+.piles-overlay { z-index: 29; }
+.pile-label { position: absolute; margin: 0; text-align: center; font-size: 26px; line-height: 26px; letter-spacing: -1.04px; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+.pile-area { position: absolute; }
+.pile-slot { position: absolute; left: 0; top: 0; width: 898px; height: 495px; transform-origin: 0 0; perspective: 1600px; }
+.pile-empty {
+  position: absolute; inset: 0; margin: 0; display: grid; place-items: center; border: 2px dashed rgba(255, 243, 214, 0.5); border-radius: 22px;
+  font-family: var(--geist); font-size: 17px; letter-spacing: var(--small-ls); color: rgba(255, 255, 255, 0.85); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+.piles-done { position: absolute; right: 40px; bottom: 34px; font-size: 22px; }
 .mc-lines { left: 0; top: 0; pointer-events: none; }
 .mc-dot { left: 178px; top: 102px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
 .mc-train { left: 17px; top: 374px; margin: 0; font-size: 34.734px; line-height: 28.508px; letter-spacing: -1.3894px; }

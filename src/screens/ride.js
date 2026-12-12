@@ -11,7 +11,7 @@ import { PROMPTS } from '../../shared/prompt.js';
 import { isPaused, pausedMs } from '../lib/pause.js';
 import { state, go, currentRide, nav } from '../main.js';
 
-const SECONDS = 30;
+const SECONDS = 15;
 
 // Left window: one writing panel fills it; the question at its top, the
 // person's words below.

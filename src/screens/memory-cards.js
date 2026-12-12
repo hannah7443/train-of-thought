@@ -107,14 +107,125 @@ export function endRide(root, ride, stationOf, { settled = false, onSettled = nu
   // Switching months: straight to the settled map.
   if (settled) return settle();
 
-  // The tour: bubbles pop, then the whole stack is pulled up over the map.
-  const cards = [summaryCard(ride), ...mems.map((_, i) => memCard(ride, i))];
-  if (!motion) return openStack(root, cards, { onDone: settle });
+  // The tour: bubbles pop, then the summary card is pulled up over the map.
+  // Under it wait the memory cards, sorted into two piles side by side: the
+  // person's own words and the AI's. Throwing the summary away shows them.
+  const tour = () => {
+    openStack(root, [summaryCard(ride)], { fromRight: motion });
+    openPiles(root, ride, { onDone: settle }); // under it (lower z-index)
+  };
+  if (!motion) return tour();
   popIn(0.3);
   gsap.delayedCall(0.3 + 0.1 * mems.length + 1.1, () => {
     popOut();
-    openStack(root, cards, { onDone: settle, fromRight: true });
+    tour();
   });
+}
+
+// The two piles: each card at 0.66, side by side, labels above, DONE below.
+const PILE_SCALE = 0.66;
+const PILE = { w: CARD.w * PILE_SCALE, h: CARD.h * PILE_SCALE, top: 262, gap: 30 };
+
+/**
+ * The memory cards in two piles: YOUR OWN WORDS (left) and AI-GENERATED
+ * (right). The top card of each pile is live: click to flip it, NEXT puts it
+ * at the bottom of its pile. DONE closes both.
+ */
+function openPiles(root, ride, { onDone } = {}) {
+  const motion = !reducedMotion();
+  const mems = state.memories;
+  const groups = [
+    { key: 'mine', label: 'YOUR OWN WORDS', idx: [] },
+    { key: 'ai', label: 'AI-GENERATED', idx: [] },
+  ];
+  mems.forEach((_, i) => groups[ride.stops[i].chosen === 'mine' ? 0 : 1].idx.push(i));
+
+  const overlay = h('div.overlay.card-overlay.piles-overlay', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Your memories, in two piles' });
+  const left0 = (1280 - 2 * PILE.w - PILE.gap) / 2;
+  const piles = groups.map((g, k) => {
+    const x = left0 + k * (PILE.w + PILE.gap);
+    const n = g.idx.length;
+    const label = h('p.pile-label', { text: `${g.label} · ${n}`, style: { left: `calc(${x}px + var(--ext, 0px))`, top: `${PILE.top - 84}px`, width: `${PILE.w}px` } });
+    const area = h('div.pile-area', {
+      role: 'group',
+      'aria-label': `${g.label}: ${n} card${n === 1 ? '' : 's'}`,
+      style: { left: `calc(${x}px + var(--ext, 0px))`, top: `${PILE.top}px`, width: `${PILE.w}px`, height: `${PILE.h}px` },
+    });
+    if (!n) area.append(h('p.pile-empty', { text: g.key === 'mine' ? 'You kept none of your own words.' : 'You kept none of the AI summaries.' }));
+    overlay.append(label, area);
+    const cards = g.idx.map((i) => memCard(ride, i));
+    return { area, cards, x };
+  });
+
+  const done = h('button.btn.piles-done', { type: 'button', text: '[ DONE → ]' });
+  overlay.append(done);
+  root.append(overlay);
+
+  // Each pile: last in the DOM = on top; order[0] is on top.
+  piles.forEach((p) => {
+    const order = [...p.cards];
+    let busy = false;
+    const wrapOf = new Map();
+    p.cards.forEach((c) => {
+      const w = h('div.pile-slot', { style: { transform: `scale(${PILE_SCALE})` } }, c.el);
+      wrapOf.set(c, w);
+    });
+    const lay = (animate) => {
+      [...order].reverse().forEach((c) => p.area.append(wrapOf.get(c)));
+      order.forEach((c, d) => {
+        c.setLive(d === 0);
+        const v = { x: d * 12, y: d * -9, rotation: d ? (d % 2 ? 2.2 : -1.6) * Math.min(d, 3) * 0.6 : 0, opacity: d > 3 ? 0 : 1 };
+        if (animate && motion) gsap.to(c.el, { ...v, duration: 0.45, ease: 'power2.out' });
+        else gsap.set(c.el, v);
+      });
+    };
+    // NEXT: the top card slides out and goes to the bottom of its pile, face up.
+    const next = () => {
+      if (busy || !order.length) return;
+      const top = order[0];
+      const toBottom = () => {
+        order.push(order.shift());
+        top.reset();
+        lay(true);
+        order[0].focus();
+      };
+      if (!motion || order.length === 1) {
+        top.reset();
+        return order[0].focus();
+      }
+      busy = true;
+      gsap.to(top.el, {
+        y: -PILE.h * 1.1,
+        rotation: -6,
+        duration: 0.35,
+        ease: 'power2.in',
+        onComplete: () => {
+          toBottom();
+          gsap.fromTo(top.el, { y: -PILE.h * 1.1 }, { y: -9 * (order.length - 1), duration: 0.4, ease: 'power2.out', onComplete: () => (busy = false) });
+        },
+      });
+    };
+    p.cards.forEach((c) => c.bind({ next, last: false, single: false, pile: order.length > 1 }));
+    lay(false);
+  });
+
+  const finish = () => {
+    if (!motion) {
+      overlay.remove();
+      return onDone?.();
+    }
+    gsap.to(overlay, { opacity: 0, duration: 0.45, onComplete: () => (overlay.remove(), onDone?.()) });
+  };
+  done.addEventListener('click', finish);
+  // Focus the piles once the summary over them is gone.
+  const focusFirst = () => (piles[0].cards[0] || piles[1].cards[0])?.focus();
+  if (!document.querySelector('.stack-overlay')) focusFirst();
+  else new MutationObserver((_, mo) => {
+    if (!document.querySelector('.stack-overlay')) {
+      mo.disconnect();
+      focusFirst();
+    }
+  }).observe(root, { childList: true });
 }
 
 /** Cards on top of each other over a blurred map; the top one is "live". */
@@ -213,7 +324,8 @@ function openStack(root, cards, { onDone, single = false, fromPeek = null, fromR
 
 /* ---------- the cards ---------- */
 
-const bg = () => h('img.mc-bg', { src: `${F}/card-subway.webp`, alt: '' });
+// AI cards (Figma 81:2): the same card, warmer and tinted, front and back.
+const bg = (ai = false) => h('img.mc-bg', { src: ai ? `${F}/card-subway-ai.webp` : `${F}/card-subway.webp`, alt: '' });
 
 function summaryFace(ride, { peek = false } = {}) {
   const kept = ride.stops.filter((x) => x.chosen === 'mine').length;
@@ -285,9 +397,9 @@ function memCardFrom({ src, date, num, text: words, mine }) {
 
   const flipBtn = h('button.card-flip', { type: 'button', text: 'FLIP >', 'aria-label': `Flip: see the words you kept for ${mmdd(mem.date)}` });
   const front = h(
-    'div.card-face.mc-face.mc-front',
+    `div.card-face.mc-face.mc-front${mine ? '' : '.mc-ai'}`,
     {},
-    bg(),
+    bg(!mine),
     h('img.mc-photo', { src: mem.key.display || mem.key.thumb, alt: `Photo from ${mmdd(mem.date)}` }),
     h('p.mc-num', { text: n }),
     h('div.mc-band.side'),
@@ -295,9 +407,9 @@ function memCardFrom({ src, date, num, text: words, mine }) {
   );
   const nextBtn = h('button.card-flip.mc-next', { type: 'button', text: 'NEXT >' });
   const back = h(
-    'div.card-face.card-back.mc-face.mc-back',
+    `div.card-face.card-back.mc-face.mc-back${mine ? '' : '.mc-ai'}`,
     {},
-    bg(),
+    bg(!mine),
     h('div.mc-desc', { class: `mc-desc${mine ? '' : ' ai'}`, text }),
     h('p.mc-num', { text: n }),
     h('div.mc-band.wide'),
@@ -328,9 +440,17 @@ function memCardFrom({ src, date, num, text: words, mine }) {
     },
     focus: () => (flipped ? nextBtn : flipBtn).focus({ preventScroll: true }),
     advance: () => (flipped ? next() : flip()),
-    bind: ({ next: n2, last, single }) => {
+    /** Face up again, at once (a card put back in its pile). */
+    reset: () => {
+      flipped = false;
+      front.inert = !live;
+      back.inert = true;
+      gsap.set(inner, { rotationY: 0 });
+    },
+    bind: ({ next: n2, last, single, pile = null }) => {
       next = n2;
       if (single) nextBtn.textContent = 'CLOSE >';
+      else if (pile === false) nextBtn.textContent = 'FLIP BACK >';
       else if (last) nextBtn.textContent = 'DONE >';
       flipBtn.addEventListener('click', (e) => (e.stopPropagation(), flip()));
       front.addEventListener('click', flip);

@@ -349,7 +349,7 @@ export function lineCard(root, { onPick, fromPeek = null } = {}) {
       `button.card-stop.card-stop-${train}`,
       {
         type: 'button',
-        'aria-label': train === 'local' ? 'Local: every stop, no timer, you write each memory yourself' : 'Express: 30 seconds a stop, the AI can write it for you',
+        'aria-label': train === 'local' ? 'Local: every stop, no timer, you write each memory yourself' : 'Express: 15 seconds a stop, the AI can write it for you',
         onclick: () => pick(train),
         onpointerenter: () => back.classList.add(`hover-${train}`),
         onpointerleave: () => back.classList.remove(`hover-${train}`),

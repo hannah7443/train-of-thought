@@ -224,7 +224,11 @@ export async function loadFiles(fileList, onProgress = () => {}) {
   });
   photos.sort((a, b) => a.date - b.date);
 
-  // 4. Dedupe bursts: same day, aHash distance <= 5 -> keep the first.
+  return { photos: dedupe(photos, stats), stats };
+}
+
+/** Drop bursts: same day, aHash distance <= 5 -> keep the first (photos in date order). */
+function dedupe(photos, stats) {
   const out = [];
   const byDay = new Map();
   for (const p of photos) {
@@ -238,7 +242,25 @@ export async function loadFiles(fileList, onProgress = () => {}) {
     byDay.set(p.day, seen);
     out.push(p);
   }
-  return { photos: out, stats };
+  return out;
+}
+
+/**
+ * Add a later batch (photos added after the first) to the set: one set in
+ * date order, near-duplicates across batches dropped, capped like a single load.
+ */
+export function mergeLoads(prev, next) {
+  const stats = { ...prev.stats };
+  for (const k of ['selected', 'screenshots', 'outside', 'unreadable', 'duplicates', 'sampled']) stats[k] = (prev.stats[k] || 0) + (next.stats[k] || 0);
+  let photos = dedupe([...prev.photos, ...next.photos].sort((a, b) => a.date - b.date), stats);
+  if (photos.length > MAX_PHOTOS) {
+    const kept = Array.from({ length: MAX_PHOTOS }, (_, i) => photos[Math.floor((i * photos.length) / MAX_PHOTOS)]);
+    const keep = new Set(kept);
+    photos.forEach((p) => !keep.has(p) && URL.revokeObjectURL(p.thumb));
+    stats.sampled += photos.length - MAX_PHOTOS;
+    photos = kept;
+  }
+  return { photos, stats };
 }
 
 /** Demo set from /demo/manifest.json (fixed dates, its own "today"). */

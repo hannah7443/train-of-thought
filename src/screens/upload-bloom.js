@@ -25,7 +25,8 @@ export const CONFIG = {
   tilt: 2, // ± deg in-plane rotation
   turn: 12, // ± deg Y rotation
   maxCars: 150, // photos on the line at once
-  repeats: 1, // after its first pass, how many more times each photo rides through (0 = once only)
+  repeats: Infinity, // after its first pass, how many more times each photo rides through (0 = once only)
+  minLoop: 720, // a round of the set takes at least this much line, so a few photos don't pack it with copies
   exitSpeedup: 8, // on continue, the stream speeds up to this many times faster…
   exitRamp: 0.9, // …over this many seconds (eased), then runs off the end of the line
 };
@@ -46,9 +47,10 @@ const gauss = () => {
  * @param {string} o.path        SVG path data in stage coordinates
  * @param {Element} [o.before]   insert the layer before this element (keeps UI on top)
  * @param {Function} [o.onEnd]   called once the last repeat has passed through the lens
+ * @param {Function} [o.onPassed] called once every photo of the final set has passed through the lens once
  * @returns {{ addPhoto(photo), setPhotos(photos), drain(opts), tail(): number|null, length: number, stop() }}
  */
-export function startBloom({ stage, path, before = null, onEnd = null }) {
+export function startBloom({ stage, path, before = null, onEnd = null, onPassed = null }) {
   const layer = h('div.bloom', { 'aria-hidden': 'true' });
   stage.insertBefore(layer, before);
 
@@ -102,6 +104,7 @@ export function startBloom({ stage, path, before = null, onEnd = null }) {
   let repeats = 0; // photos fed from the repeat cycle so far
   let finished = false; // processing done (setPhotos called)
   let ended = false;
+  let passed = false;
   let keepIds = null; // ids in the final set, once setPhotos is called
   const canRepeat = () => ready.length > 0 && repeats < CONFIG.repeats * ready.length;
   const next = () => {
@@ -133,6 +136,12 @@ export function startBloom({ stage, path, before = null, onEnd = null }) {
     };
   };
 
+  // Extra space before a new round of the set starts, so a small set is
+  // spaced out along the line rather than repeated end to end.
+  const roundGap = () => {
+    const setW = ready.reduce((sum, r) => sum + CONFIG.baseH * r.ar + CONFIG.gap, 0);
+    return Math.max(0, CONFIG.minLoop - setW);
+  };
   const spawn = () => {
     if (draining) return;
     for (let guard = 0; guard < 20 && cars.length < CONFIG.maxCars; guard++) {
@@ -140,9 +149,13 @@ export function startBloom({ stage, path, before = null, onEnd = null }) {
       const item = pending[0] || (canRepeat() ? ready[cycle % ready.length] : null);
       if (!item) return;
       const w = CONFIG.baseH * item.ar;
-      const s = last ? last.s - last.w / 2 - CONFIG.gap - w / 2 : -w / 2;
+      const gap = CONFIG.gap + (!pending.length && cycle % ready.length === 0 ? roundGap() : 0);
+      const s = last ? last.s - last.w / 2 - gap - w / 2 : -w / 2;
       if (s < -w / 2 - 4) return; // no room yet
-      cars.push(makeCar(next(), s));
+      const first = pending.length > 0; // a photo's first time through
+      const car = makeCar(next(), s);
+      car.first = first;
+      cars.push(car);
     }
   };
 
@@ -180,6 +193,11 @@ export function startBloom({ stage, path, before = null, onEnd = null }) {
     while (cars.length && pointAt(cars[0].s - cars[0].w).y > STAGE_H + 40) cars.shift().img.remove();
     spawn();
     cars.forEach(draw);
+    // Every photo has been through the lens once (repeats may follow).
+    if (finished && !passed && !pending.length && !cars.some((c) => c.first && pointAt(c.s - c.w / 2).x <= CONFIG.lensX + lensW / 2 && c.s - c.w / 2 <= turnAt)) {
+      passed = true;
+      onPassed?.();
+    }
     // Out of photos and repeats: tell the screen once the last one has cleared the lens.
     if (finished && !ended && !draining && !pending.length && !canRepeat()) {
       const t = cars[cars.length - 1];
